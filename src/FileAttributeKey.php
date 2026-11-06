@@ -38,7 +38,7 @@ final class FileAttributeKey
     const string ownerAccountName = "ownerAccountName";
     /** @var string The key in a file attribute dictionary whose value indicates the file's Posix permissions. */
     const string posixPermissions = "posixPermissions";
-    /** @var string The key in a file attribute dictionary whose value identifies the protection level for this file. */
+    /** @var string The key in a file attribute dictionary whose value identifies the protection level for this file. See {@see FileProtectionType} for possible values. */
     const string protectionKey = "protectionKey";
     /** @var string The key in a file attribute dictionary whose value indicates the file's size in bytes. */
     const string size = "size";

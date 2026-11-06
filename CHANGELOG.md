@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `FileProtectionType` names the values of `FileAttributeKey::protectionKey`: `complete`, for a file stored encrypted at rest, and `none`.
+
 ## [1.2.1] - 2026-10-07
 
 ### Changed
