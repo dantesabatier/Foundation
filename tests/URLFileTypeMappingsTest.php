@@ -38,6 +38,25 @@ final class URLFileTypeMappingsTest extends TestCase
         $this->assertSame("text/html", $mappings->mimeType("html"));
     }
 
+    public function testAudioTypesBrowsersReportMapToTheirContainerExtension(): void
+    {
+        $mappings = new URLFileTypeMappings();
+
+        $this->assertSame(["weba", "webm"], $mappings->extensions("audio/webm")?->array);
+        $this->assertSame("weba", $mappings->preferredExtension("audio/webm"));
+        $this->assertSame("wav", $mappings->preferredExtension("audio/wav"));
+        $this->assertSame("flac", $mappings->preferredExtension("audio/flac"));
+    }
+
+    public function testAudioAliasesLeaveTheReverseLookupUnchanged(): void
+    {
+        $mappings = new URLFileTypeMappings();
+
+        $this->assertSame("video/webm", $mappings->mimeType("webm"));
+        $this->assertSame("audio/x-wav", $mappings->mimeType("wav"));
+        $this->assertSame("audio/x-flac", $mappings->mimeType("flac"));
+    }
+
     public function testUnknownValuesReturnNull(): void
     {
         $mappings = new URLFileTypeMappings();

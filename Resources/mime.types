@@ -1404,6 +1404,7 @@ audio/basic					au snd
 # audio/evrcwb1
 # audio/evs
 # audio/example
+audio/flac					flac
 # audio/fwdred
 # audio/g711-0
 # audio/g719
@@ -1509,7 +1510,8 @@ audio/vnd.rip					rip
 # audio/vnd.vmx.cvsd
 # audio/vorbis
 # audio/vorbis-config
-audio/webm					weba
+audio/wav					wav
+audio/webm					weba webm
 audio/x-aac					aac
 audio/x-aiff					aif aiff aifc
 audio/x-caf					caf

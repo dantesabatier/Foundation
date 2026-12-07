@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- `URLFileTypeMappings` knows the audio types browsers report. `audio/webm` also lists `webm`, after the preferred `weba`, and `audio/wav` and `audio/flac` map to `wav` and `flac` alongside `audio/x-wav` and `audio/x-flac`. Reverse lookups are unchanged: `mimeType("webm")`, `mimeType("wav")` and `mimeType("flac")` still answer `video/webm`, `audio/x-wav` and `audio/x-flac`.
+
 ## [1.2.2] - 2026-11-06
 
 ### Added
