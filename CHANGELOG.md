@@ -6,8 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-07
+
 ### Changed
 
+- `URLRequest::$httpMethod` accepts only the `HTTPRequestMethod` constants; any other value stops with a fatal error naming it.
 - `URLFileTypeMappings` knows the audio types browsers report. `audio/webm` also lists `webm`, after the preferred `weba`, and `audio/wav` and `audio/flac` map to `wav` and `flac` alongside `audio/x-wav` and `audio/x-flac`. Reverse lookups are unchanged: `mimeType("webm")`, `mimeType("wav")` and `mimeType("flac")` still answer `video/webm`, `audio/x-wav` and `audio/x-flac`.
 
 ## [1.2.2] - 2026-11-06
