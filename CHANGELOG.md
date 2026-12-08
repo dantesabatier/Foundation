@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- `URLRequest::$httpMethod` accepts any method again, as before 1.3.0. Rejecting the ones outside `HTTPRequestMethod` made a server-side request carrying an unrecognized method, such as `PROPFIND`, fail while it was being built.
+
 ## [1.3.0] - 2026-12-07
 
 ### Changed

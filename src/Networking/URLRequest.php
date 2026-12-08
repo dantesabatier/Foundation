@@ -10,8 +10,6 @@ use Sabatier\Foundation\Dictionary;
 use Sabatier\Foundation\ObjectClass;
 use Sabatier\Foundation\URL;
 use stdClass;
-use function Sabatier\Foundation\fatal_error;
-use function Sabatier\Foundation\human_readable_value;
 
 /**
  * A URL load request that is independent of protocol or URL scheme.
@@ -20,18 +18,7 @@ class URLRequest extends ObjectClass
 {
     /** @var string The HTTP request method. */
     #[ExpectedValues(valuesFromClass: HTTPRequestMethod::class)]
-    public string $httpMethod = HTTPRequestMethod::get {
-        set {
-            /** @noinspection PhpStrictTypeCheckingInspection */
-            $this->httpMethod = match ($value) {
-                HTTPRequestMethod::get, HTTPRequestMethod::head, HTTPRequestMethod::post, HTTPRequestMethod::put, HTTPRequestMethod::delete, HTTPRequestMethod::connect, HTTPRequestMethod::options, HTTPRequestMethod::trace, HTTPRequestMethod::patch => $value,
-                default => $value
-                        |> human_readable_value(...)
-                        |> (fn(string $x): string => sprintf("Invalid HTTP method: %s", $x))
-                        |> fatal_error(...),
-            };
-        }
-    }
+    public string $httpMethod = HTTPRequestMethod::get;
     /** @var Dictionary<string>|null A dictionary containing all the HTTP header fields for a request. */
     public ?Dictionary $allHTTPHeaderFields = null;
     /** @var string|null The data sent as the message body of a request, such as for an HTTP POST request. */
