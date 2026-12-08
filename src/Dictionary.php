@@ -145,7 +145,7 @@ final class Dictionary extends ObjectClass implements Collection, ArrayAccess, I
      * // ["E": ["Efua"], "K": ["Kofi", "Kweku"], "A": ["Abena", "Akosua"]]
      * </code>
      * The new studentsByLetter dictionary has three entries, with students' names grouped by the keys "E", "K", and "A".
-     * @param Sequence<array-key, T> $values A sequence of values to group into a dictionary.
+     * @param Sequence<int, T> $values A sequence of values to group into a dictionary.
      * @param Closure(T): string $by A closure that returns a key for each element in values.
      * @return Dictionary<ArrayClass<T>>
      */

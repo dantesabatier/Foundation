@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `Dictionary::grouping` declares its values as `Sequence<int, T>`, so Psalm accepts an `ArrayClass` or a `Set`. The previous `Sequence<array-key, T>` rejected both, because Psalm holds template parameters invariant and the two are `Sequence<int, …>`.
+
 ## [1.3.1] - 2026-12-08
 
 ### Changed
