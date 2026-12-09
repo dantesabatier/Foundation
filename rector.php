@@ -83,7 +83,7 @@ try {
                 __DIR__ . "/tests/ConditionalAndBlockExpressionTest.php",
                 __DIR__ . "/tests/NotificationCenterTest.php"
             ],
-        ])->withPreparedSets(deadCode: true, codeQuality: true, earlyReturn: true);
+        ])->withPreparedSets(deadCode: true, codeQuality: true);
 } catch (InvalidConfigurationException $e) {
     error_log($e->getMessage());
 }
