@@ -39,7 +39,6 @@ try {
         ])->withPhpSets()->withSkip([
             SensitiveConstantNameRector::class,
             ClassPropertyAssignToConstructorPromotionRector::class,
-            LocallyCalledStaticMethodToNonStaticRector::class,
             RemoveUnusedPrivateMethodRector::class,
             RemoveUnusedPrivatePropertyRector::class => [
                 __DIR__ . "/src/Networking/URLSessionTask.php",
@@ -77,11 +76,6 @@ try {
             ],
             RecastingRemovalRector::class => [
                 __DIR__ . "/src/Predicates/PredicateUtilities.php"
-            ],
-            // tests/ is not in withPaths(), but running Rector over it by hand is worth doing, and this rule is a trap when you do. Both files pass the default explicitly because passing it is what the test asserts: testAnObserverWithoutAnObjectAcceptsAnySender posts once with a sender and once with an explicit null. Dropping the argument collapses the two cases into one, and the suite still passes while covering half of what it claims.
-            RemoveNullArgOnNullDefaultParamRector::class => [
-                __DIR__ . "/tests/ConditionalAndBlockExpressionTest.php",
-                __DIR__ . "/tests/NotificationCenterTest.php"
             ],
         ])->withPreparedSets(deadCode: true, codeQuality: true);
 } catch (InvalidConfigurationException $e) {
