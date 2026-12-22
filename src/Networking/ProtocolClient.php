@@ -287,14 +287,10 @@ final class ProtocolClient implements URLProtocolClient
         }
         $session = $task->session;
         $response = $task->response;
-        if (($storage = $session->configuration->urlCredentialStorage) &&
-            ($last = $task->lastCredentialUsedFromStorageDuringAuthentication)) {
+        if (($storage = $session->configuration->urlCredentialStorage) && ($last = $task->lastCredentialUsedFromStorageDuringAuthentication)) {
             $storage->set($last->credential, $last->protectionSpace, $task);
         }
-        if (($cache = $session->configuration->urlCache) &&
-            ($data = $this->cacheableData) &&
-            ($cacheableResponse = $this->cacheableResponse) &&
-            $task instanceof URLSessionDataTask) {
+        if (($cache = $session->configuration->urlCache) && ($data = $this->cacheableData) && ($cacheableResponse = $this->cacheableResponse) && $task instanceof URLSessionDataTask) {
             $cacheable = new CachedURLResponse($cacheableResponse, $data, $this->cachePolicy);
             $protocolAllows = $protocol instanceof NativeProtocol && $protocol->canCache($cacheable);
             if ($protocolAllows) {
