@@ -147,6 +147,22 @@ final class BundleTest extends TestCase
         $this->assertNotNull($this->bare->url("readme", "md"), "resource lookup falls back to the bundle root without a Resources directory");
     }
 
+    public function testMissingItemsAreRememberedAsMissing(): void
+    {
+        $this->assertNull($this->bare->infoDictionary);
+        $this->assertNull($this->bare->executableURL);
+        $this->assertNull($this->bare->resourceURL);
+        $resources = $this->bareRoot . DIRECTORY_SEPARATOR . "Resources";
+        mkdir($resources);
+        try {
+            $this->assertNull($this->bare->infoDictionary, "a second read answers null again");
+            $this->assertNull($this->bare->executableURL, "a second read answers null again");
+            $this->assertNull($this->bare->resourceURL, "the missing directory is not looked up again");
+        } finally {
+            rmdir($resources);
+        }
+    }
+
     public function testResourceLookupByName(): void
     {
         $this->assertSame("data.json", $this->bundle->url("data", "json")?->lastPathComponent, "url() finds a resource by name and extension");

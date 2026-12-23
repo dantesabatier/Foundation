@@ -31,54 +31,112 @@ final class Bundle extends ObjectClass
     private ClassLoader $classLoader {
         get => $this->classLoader ??= new ClassLoader($this->bundleURL);
     }
+    private bool $isResourceURLResolved = false;
     /** @var URL|null The file URL of the bundle's subdirectory containing resource files. */
     private(set) ?URL $resourceURL {
-        get => $this->resourceURL ??= $this->directoryURL($this->bundleURL, "Resources");
+        get {
+            if ($this->isResourceURLResolved) {
+                return $this->resourceURL;
+            }
+            $this->isResourceURLResolved = true;
+            return $this->resourceURL = $this->directoryURL($this->bundleURL, "Resources");
+        }
     }
+    private bool $isExecutableURLResolved = false;
     /** @var URL|null The file URL of the receiver's executable file. */
     private(set) ?URL $executableURL {
         get {
-            if (isset($this->executableURL)) {
+            if ($this->isExecutableURLResolved) {
                 return $this->executableURL;
             }
+            $this->isExecutableURLResolved = true;
             $name = $this->object(kCFBundleExecutableKey) ?? $this->object(kCFBundleNameKey);
             if (!is_string($name)) {
-                return null;
+                return $this->executableURL = null;
             }
             return $this->executableURL = $this->directoryURL($this->bundleURL->appendingPathComponent("OS"), $name);
         }
     }
+    private bool $isPrivateFrameworksURLResolved = false;
     /** @var URL|null The file URL of the bundle's subdirectory containing private frameworks. */
     private(set) ?URL $privateFrameworksURL {
-        get => $this->privateFrameworksURL ??= $this->directoryURL($this->bundleURL, "PrivateFrameworks");
+        get {
+            if ($this->isPrivateFrameworksURLResolved) {
+                return $this->privateFrameworksURL;
+            }
+            $this->isPrivateFrameworksURLResolved = true;
+            return $this->privateFrameworksURL = $this->directoryURL($this->bundleURL, "PrivateFrameworks");
+        }
     }
+    private bool $isSharedFrameworksURLResolved = false;
     /** @var URL|null The file URL of the receiver's subdirectory containing shared frameworks. */
     private(set) ?URL $sharedFrameworksURL {
-        get => $this->sharedFrameworksURL ??= $this->directoryURL($this->bundleURL, "Frameworks");
+        get {
+            if ($this->isSharedFrameworksURLResolved) {
+                return $this->sharedFrameworksURL;
+            }
+            $this->isSharedFrameworksURLResolved = true;
+            return $this->sharedFrameworksURL = $this->directoryURL($this->bundleURL, "Frameworks");
+        }
     }
+    private bool $isBuiltInPlugInsURLResolved = false;
     /** @var URL|null The file URL of the receiver's subdirectory containing plug-ins. */
     private(set) ?URL $builtInPlugInsURL {
-        get => $this->builtInPlugInsURL ??= $this->directoryURL($this->bundleURL, "Plugins");
+        get {
+            if ($this->isBuiltInPlugInsURLResolved) {
+                return $this->builtInPlugInsURL;
+            }
+            $this->isBuiltInPlugInsURLResolved = true;
+            return $this->builtInPlugInsURL = $this->directoryURL($this->bundleURL, "Plugins");
+        }
     }
+    private bool $isSharedSupportURLResolved = false;
     /** @var URL|null The file URL of the bundle's subdirectory containing shared support files. */
     private(set) ?URL $sharedSupportURL {
-        get => $this->sharedSupportURL ??= $this->directoryURL($this->bundleURL, "SharedSupport");
+        get {
+            if ($this->isSharedSupportURLResolved) {
+                return $this->sharedSupportURL;
+            }
+            $this->isSharedSupportURLResolved = true;
+            return $this->sharedSupportURL = $this->directoryURL($this->bundleURL, "SharedSupport");
+        }
     }
+    private bool $isVendorURLResolved = false;
     /** @var URL|null The file URL of the bundle's vendor subdirectory (Composer PHP dependencies). */
     private(set) ?URL $vendorURL {
-        get => $this->vendorURL ??= $this->directoryURL($this->bundleURL, "vendor");
+        get {
+            if ($this->isVendorURLResolved) {
+                return $this->vendorURL;
+            }
+            $this->isVendorURLResolved = true;
+            return $this->vendorURL = $this->directoryURL($this->bundleURL, "vendor");
+        }
     }
+    private bool $isNodeModulesURLResolved = false;
     /** @var URL|null The file URL of the bundle's node_modules subdirectory (npm/yarn/pnpm JavaScript packages). */
     private(set) ?URL $nodeModulesURL {
-        get => $this->nodeModulesURL ??= $this->directoryURL($this->bundleURL, "node_modules");
+        get {
+            if ($this->isNodeModulesURLResolved) {
+                return $this->nodeModulesURL;
+            }
+            $this->isNodeModulesURLResolved = true;
+            return $this->nodeModulesURL = $this->directoryURL($this->bundleURL, "node_modules");
+        }
     }
     /** @var string|null The receiver's bundle identifier. */
     public ?string $bundleIdentifier {
         get => $this->object(kCFBundleIdentifierKey);
     }
+    private bool $isInfoDictionaryResolved = false;
     /** @var Dictionary|null A dictionary, constructed from the bundle's Info.plist file, that contains information about the receiver. */
     private(set) ?Dictionary $infoDictionary {
-        get => $this->infoDictionary ??= PropertyListSerialization::propertyListWithURL($this->bundleURL->appendingPathComponent("Info")->appendingPathExtension("plist"));
+        get {
+            if ($this->isInfoDictionaryResolved) {
+                return $this->infoDictionary;
+            }
+            $this->isInfoDictionaryResolved = true;
+            return $this->infoDictionary = PropertyListSerialization::propertyListWithURL($this->bundleURL->appendingPathComponent("Info")->appendingPathExtension("plist"));
+        }
     }
     /** @var ArrayClass<string> $localizations A list of all the localizations contained in the bundle. An array of string objects containing language IDs for all the localizations contained in the bundle. */
     public ArrayClass $localizations {
