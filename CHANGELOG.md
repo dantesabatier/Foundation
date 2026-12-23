@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-22
+
+### Changed
+
+- `Bundle` remembers that its `Info.plist` or one of its standard directories is missing, as it already remembered the ones it found. Every read of `infoDictionary`, `resourceURL`, `vendorURL` and the other directory URLs looked for a missing item on disk again. One created after the first read is no longer picked up by the same `Bundle` instance.
+
 ## [1.3.2] - 2026-12-08
 
 ### Fixed
