@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
 ### Added
 
 - `LocalizationExtractor::extract()` returns a `LocalizationExtraction`: for each language, the strings it added to the catalog and the ones still without a translation, and the files that call `localized_string()` but that `xgettext` could not read in full, whose strings may be missing. Those were lost without notice, because `xgettext` ends successfully. Its warnings go to the error log.
