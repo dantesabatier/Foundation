@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sabatier\Foundation;
 
 use Exception;
+use Locale;
 
 /**
  * Extracts the `localized_string()` calls from a bundle's source tree into
@@ -29,9 +30,10 @@ final readonly class LocalizationExtractor
     /**
      * Runs the extraction for every configured language.
      *
+     * @return LocalizationExtraction What each catalog gained and still lacks, and the files that could not be read in full.
      * @throws Exception
      */
-    public function extract(): void
+    public function extract(): LocalizationExtraction
     {
         $fileManager = FileManager::default();
         $source = $this->bundle->bundleURL->appendingPathComponent("src");
@@ -50,6 +52,10 @@ final readonly class LocalizationExtractor
         $listFile = $fileManager->temporaryDirectory->appendingPathComponent("php_files_{$this->bundle->bundleIdentifier}")->appendingPathExtension("txt")->path;
         $fileManager->createFile($listFile, $filenames->join(PHP_EOL));
         $resourceURL = $this->bundle->bundleURL->appendingPathComponent("Resources");
+        /** @var ArrayClass<LocalizationCatalog> $catalogs */
+        $catalogs = new ArrayClass();
+        /** @var ArrayClass<string> $warnings */
+        $warnings = new ArrayClass();
         foreach ($this->languages as $language) {
             $directory = $resourceURL->appendingPathComponent($language)->appendingPathComponent("LC_MESSAGES");
             if (!$fileManager->fileExists($directory->path)) {
@@ -60,11 +66,53 @@ final readonly class LocalizationExtractor
             if (!$fileManager->fileExists($pot)) {
                 $fileManager->createFile($pot, "");
             }
-            exec(sprintf("xgettext --keyword=localized_string -d Localizable --from-code=UTF-8 --no-location --no-wrap -j --files-from=%s -o %s", escapeshellarg($listFile), escapeshellarg($pot)), $potOutput, $potStatus);
+            $previous = $this->translations($pot);
+            $potOutput = [];
+            exec(sprintf("xgettext --keyword=localized_string -d Localizable --from-code=UTF-8 --no-location --no-wrap -j --files-from=%s -o %s 2>&1", escapeshellarg($listFile), escapeshellarg($pot)), $potOutput, $potStatus);
+            $warnings = new ArrayClass($potOutput);
+            $warnings->forEach(fn(string $warning): bool => error_log($warning));
             $potStatus === 0 ?: fatal_error("xgettext failed with status $potStatus");
             $mo = $messages->appendingPathExtension("mo")->path;
             exec(sprintf("msgfmt %s -o %s", escapeshellarg($pot), escapeshellarg($mo)), $moOutput, $moStatus);
             $moStatus === 0 ?: fatal_error("msgfmt failed with status $moStatus");
+            $translations = $this->translations($pot);
+            $added = $translations->filter(fn(string $translation, string $string): bool => !$previous->offsetExists($string));
+            $untranslated = $translations->filter(fn(string $translation): bool => $translation === "" && !$this->isDevelopmentLanguage($language));
+            $catalogs->append(new LocalizationCatalog($language, $added->keys, $untranslated->keys));
         }
+        // Every language reads the same sources, so the warnings of the last one are those of all. Only the location is matched, because gettext translates the rest of the line.
+        $truncated = $filenames->filter(fn(string $filename): bool => $warnings->contains(fn(string $warning): bool => preg_match("/^" . preg_quote($filename, "/") . ":\\d+:/", $warning) === 1) && str_contains((string)$fileManager->contents($filename), "localized_string("));
+        return new LocalizationExtraction($catalogs, $truncated->map(fn(string $filename): string => "src" . substr($filename, strlen(rtrim($source->path, "/")))));
+    }
+
+    private function isDevelopmentLanguage(string $language): bool
+    {
+        $development = $this->bundle->developmentLocalization;
+        return $development === $language || $development === Locale::getDisplayLanguage($language, "en");
+    }
+
+    /**
+     * @return Dictionary<string>
+     */
+    private function translations(string $path): Dictionary
+    {
+        $literals = '((?:"(?:[^"\\\\]++|\\\\.)*+"\s*+)+)';
+        preg_match_all("/^msgid $literals(?:^msgid_plural $literals)?^msgstr(?:\\[0\\])? $literals/m", (string)FileManager::default()->contents($path), $matches, PREG_SET_ORDER);
+        /** @var Dictionary<string> $translations */
+        $translations = new Dictionary();
+        foreach ($matches as $match) {
+            $string = $this->text($match[1]);
+            // The entry without a string is the header of the catalog.
+            if ($string !== "") {
+                $translations[$string] = $this->text($match[3]);
+            }
+        }
+        return $translations;
+    }
+
+    private function text(string $literals): string
+    {
+        preg_match_all('/"((?:[^"\\\\]++|\\\\.)*+)"/', $literals, $matches);
+        return stripcslashes(implode("", $matches[1]));
     }
 }

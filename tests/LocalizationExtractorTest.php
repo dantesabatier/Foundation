@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Sabatier\Foundation\ArrayClass;
 use Sabatier\Foundation\Bundle;
 use Sabatier\Foundation\FileManager;
+use Sabatier\Foundation\LocalizationCatalog;
 use Sabatier\Foundation\LocalizationExtractor;
 use Sabatier\Foundation\URL;
 
@@ -28,6 +29,8 @@ final class LocalizationExtractorTest extends TestCase
 <dict>
     <key>CFBundleIdentifier</key>
     <string>com.example.localization-tests</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>English</string>
 </dict>
 </plist>
 PLIST);
@@ -48,12 +51,7 @@ PLIST);
     /** @throws Exception */
     public function testExtractWritesCatalogsForIncludedPHPFiles(): void
     {
-        exec("xgettext --version", $xgettextOutput, $xgettextStatus);
-        exec("msgfmt --version", $msgfmtOutput, $msgfmtStatus);
-        if ($xgettextStatus !== 0 || $msgfmtStatus !== 0) {
-            $this->markTestSkipped("gettext command-line tools are unavailable");
-        }
-
+        $this->requireGettext();
         $bundle = Bundle::bundleWithPath($this->root);
         $extractor = new LocalizationExtractor($bundle, new ArrayClass(["en"]), new ArrayClass(["Excluded"]));
 
@@ -67,5 +65,92 @@ PLIST);
         $this->assertStringNotContainsString("Wrong extension", $catalog);
         $this->assertFileExists($messages . ".mo");
         $this->assertGreaterThan(0, filesize($messages . ".mo"));
+    }
+
+    /** @throws Exception */
+    public function testExtractReportsWhatEachCatalogGainedAndStillLacks(): void
+    {
+        $this->requireGettext();
+        $this->write("Included.php", '<?php localized_string("Included message"); localized_string("Added to \"%s\""); localized_string("404");');
+        $this->write("Excluded.php", "<?php");
+        $catalog = $this->root . DIRECTORY_SEPARATOR . "Resources" . DIRECTORY_SEPARATOR . "es" . DIRECTORY_SEPARATOR . "LC_MESSAGES" . DIRECTORY_SEPARATOR . "Localizable.po";
+        mkdir(dirname($catalog), 0777, true);
+        file_put_contents($catalog, <<<'PO'
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Included message"
+msgstr ""
+"Mensaje "
+"incluido"
+
+msgid "Known"
+msgstr ""
+
+PO);
+
+        $extraction = new LocalizationExtractor(Bundle::bundleWithPath($this->root), new ArrayClass(["en", "es"]))->extract();
+
+        $this->assertSame(["en", "es"], $extraction->catalogs->map(fn(LocalizationCatalog $catalog): string => $catalog->language)->array);
+        $spanish = $extraction->catalogs[1];
+        $this->assertInstanceOf(LocalizationCatalog::class, $spanish);
+        $this->assertEqualsCanonicalizing(["Added to \"%s\"", "404"], $spanish->added->array);
+        $this->assertContains("404", $spanish->added->array);
+        $this->assertEqualsCanonicalizing(["Known", "Added to \"%s\"", "404"], $spanish->untranslated->array);
+        $this->assertTrue($extraction->truncatedFiles->isEmpty);
+    }
+
+    /** @throws Exception */
+    public function testExtractAddsNothingTheSecondTime(): void
+    {
+        $this->requireGettext();
+        $extractor = new LocalizationExtractor(Bundle::bundleWithPath($this->root), new ArrayClass(["es"]));
+        $extractor->extract();
+        $catalog = $extractor->extract()->catalogs->first;
+        $this->assertInstanceOf(LocalizationCatalog::class, $catalog);
+        $this->assertTrue($catalog->added->isEmpty);
+        $this->assertSame(2, $catalog->untranslated->count);
+    }
+
+    /** @throws Exception */
+    public function testTheDevelopmentLanguageLacksNoTranslation(): void
+    {
+        $this->requireGettext();
+        $catalog = new LocalizationExtractor(Bundle::bundleWithPath($this->root), new ArrayClass(["en"]))->extract()->catalogs->first;
+        $this->assertInstanceOf(LocalizationCatalog::class, $catalog);
+        $this->assertSame(2, $catalog->added->count);
+        $this->assertTrue($catalog->untranslated->isEmpty);
+    }
+
+    /** @throws Exception */
+    public function testExtractNamesTheFilesItCouldNotReadInFullWhenTheyHoldStrings(): void
+    {
+        $this->requireGettext();
+        $interpolation = '$date = strtotime("{$this->order->date->format("Y-m-d")} 23:59:59");';
+        $this->write("Truncated.php", "<?php $interpolation localized_string(\"After the interpolation\");");
+        $this->write("Harmless.php", "<?php $interpolation");
+        $log = $this->root . DIRECTORY_SEPARATOR . "errors.log";
+        $previous = (string)ini_set("error_log", $log);
+        try {
+            $extraction = new LocalizationExtractor(Bundle::bundleWithPath($this->root), new ArrayClass(["en", "es"]))->extract();
+        } finally {
+            ini_set("error_log", $previous);
+        }
+        $this->assertSame(["src/Truncated.php"], $extraction->truncatedFiles->array);
+        $this->assertStringContainsString("Harmless.php", (string)file_get_contents($log));
+    }
+
+    private function write(string $filename, string $contents): void
+    {
+        file_put_contents($this->root . DIRECTORY_SEPARATOR . "src" . DIRECTORY_SEPARATOR . $filename, $contents);
+    }
+
+    private function requireGettext(): void
+    {
+        exec("xgettext --version", $xgettextOutput, $xgettextStatus);
+        exec("msgfmt --version", $msgfmtOutput, $msgfmtStatus);
+        if ($xgettextStatus !== 0 || $msgfmtStatus !== 0) {
+            $this->markTestSkipped("gettext command-line tools are unavailable");
+        }
     }
 }
