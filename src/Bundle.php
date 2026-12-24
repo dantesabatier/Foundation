@@ -23,6 +23,8 @@ final class Bundle extends ObjectClass
 {
     /** @var Dictionary<Bundle>|null $loadedBundles */
     private static ?Dictionary $loadedBundles = null;
+    /** @var Dictionary<Bundle>|null $bundlesByFilename */
+    private static ?Dictionary $bundlesByFilename = null;
     public const string didLoadNotification = BundleDidLoadNotification;
     /** @var ArrayClass<class-string> */
     private ArrayClass $loadedClasses {
@@ -30,6 +32,10 @@ final class Bundle extends ObjectClass
     }
     private ClassLoader $classLoader {
         get => $this->classLoader ??= new ClassLoader($this->bundleURL);
+    }
+    /** @var Dictionary<LocalizedStringTable> */
+    private Dictionary $localizedStringTables {
+        get => $this->localizedStringTables ??= new Dictionary();
     }
     private bool $isResourceURLResolved = false;
     /** @var URL|null The file URL of the bundle's subdirectory containing resource files. */
@@ -293,6 +299,30 @@ final class Bundle extends ObjectClass
         return Bundle::bundleWithURL(FileManager::default()->documentRootDirectory);
     }
 
+    /** @internal */
+    public static function bundleForFile(string $filename): Bundle
+    {
+        self::$bundlesByFilename ??= new Dictionary();
+        /** @var Bundle $bundle */
+        $bundle = self::$bundlesByFilename[$filename] ??= self::enclosingBundle(URL::fileURL($filename)) ?? self::main();
+        return $bundle;
+    }
+
+    private static function enclosingBundle(URL $url): ?Bundle
+    {
+        do {
+            $path = $url->path;
+            $url = $url->deletingLastPathComponent();
+            $bundleURL = $url->deletingLastPathComponent();
+            $isDirectory = false;
+            if ($url->lastPathComponent === "src" && FileManager::default()->fileExists($bundleURL->appendingPathComponent("Resources")->path, $isDirectory) && $isDirectory) {
+                return self::bundleWithURL($bundleURL);
+            }
+            // The root of a drive is its own parent, so the path stops getting shorter there.
+        } while (strlen($url->path) < strlen($path));
+        return null;
+    }
+
     /**
      * Returns an array of all the application's bundles that represent frameworks.
      * @return ArrayClass<Bundle> An array of all the application's bundles that represent frameworks.
@@ -467,16 +497,22 @@ final class Bundle extends ObjectClass
      */
     public function localizedString(string $key, ?string $value = null, ?string $table = null): string
     {
-        $resourceURL = $this->resourceURL;
-        if ($resourceURL === null) {
-            return $value ?? $key;
-        }
         $table = !empty($table) ? $table : "Localizable";
-        $string = localized_string($key, $table, $resourceURL->path);
-        if ($key === $string && $value !== null) {
-            return $value;
+        $locale = (string)Locale::canonicalize(Locale::getDefault());
+        while ($locale !== "") {
+            $translation = $this->localizedStringTable($table, $locale)?->strings[$key];
+            if ($translation !== null) {
+                return $translation;
+            }
+            $locale = substr($locale, 0, (int)strrpos($locale, "_"));
         }
-        return $string;
+        return $value ?? $key;
+    }
+
+    private function localizedStringTable(string $table, string $locale): ?LocalizedStringTable
+    {
+        $url = $this->resourceURL?->appendingPathComponent($locale)->appendingPathComponent("LC_MESSAGES")->appendingPathComponent($table)->appendingPathExtension("mo");
+        return $url === null ? null : $this->localizedStringTables[$url->path] ??= new LocalizedStringTable($url);
     }
 
     /**

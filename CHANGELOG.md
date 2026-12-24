@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `localized_string()` answers in the language of `Locale::getDefault()`. The `gettext` extension took it from the environment of the process, so an application that set its locale still got every message in English unless the server happened to run in its language. A string missing from a regional catalog, such as `es_MX`, is looked for in the one of its language. The messages of the framework itself are now translated too.
+- `localized_string()` finds the catalog of the project that calls it from any folder of its `src`. Only files directly in `src` were recognized, and the rest got the catalog of a framework, so an application could not translate its own strings.
+- Five Spanish translations said something else, such as "Extraviado" for "Not found".
+
 ## [1.4.0] - 2026-12-24
 
 ### Added

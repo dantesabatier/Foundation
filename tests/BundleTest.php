@@ -232,31 +232,7 @@ final class BundleTest extends TestCase
         $this->assertSame("Fallback", $this->bundle->localizedString($key, "Fallback"));
         $this->assertSame("", $this->bundle->localizedString($key, ""));
         $this->assertSame("Fallback", $this->bare->localizedString($key, "Fallback"));
-        $this->bundle->localizedString($key, null, "");
-        $this->assertSame(realpath($this->resources), realpath($this->boundDirectory("Localizable")));
-    }
-
-    public function testLocalizedStringRebindsATableWhenSwitchingBundles(): void
-    {
-        $alternateRoot = $this->root . DIRECTORY_SEPARATOR . "AlternateBundle";
-        $alternateResources = $alternateRoot . DIRECTORY_SEPARATOR . "Resources";
-        mkdir($alternateResources, 0777, true);
-        $alternate = Bundle::bundleWithPath($alternateRoot);
-        $table = "BundleTest" . (int)getmypid();
-
-        try {
-            $this->bundle->localizedString("Missing", null, $table);
-            $this->assertSame(realpath($this->resources), realpath($this->boundDirectory($table)));
-
-            $alternate->localizedString("Missing", null, $table);
-            $this->assertSame(realpath($alternateResources), realpath($this->boundDirectory($table)));
-
-            $this->bundle->localizedString("Missing", null, $table);
-            $this->assertSame(realpath($this->resources), realpath($this->boundDirectory($table)));
-        } finally {
-            rmdir($alternateResources);
-            rmdir($alternateRoot);
-        }
+        $this->assertSame($key, $this->bundle->localizedString($key, null, ""));
     }
 
     public function testClassLoadingAndBundleForClass(): void
@@ -279,14 +255,5 @@ final class BundleTest extends TestCase
         $this->assertFalse(Bundle::allFrameworks()->containsElement($this->bundle), "allFrameworks excludes applications");
         $this->assertSame($this->bundle, Bundle::bundleWithIdentifier("COM.EXAMPLE.BUNDLE-TESTS"), "bundleWithIdentifier matches case-insensitively");
         $this->assertNull(Bundle::bundleWithIdentifier("com.example.nope"), "bundleWithIdentifier returns null for unknown identifiers");
-    }
-
-    /**
-     * Psalm requires the optional directory argument when querying an existing gettext binding.
-     * @noinspection PhpSameParameterValueInspection
-     */
-    private function boundDirectory(string $table, ?string $directory = null): string
-    {
-        return bindtextdomain($table, $directory);
     }
 }

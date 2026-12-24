@@ -431,52 +431,22 @@ function is_ascii(string $string): bool
 
 /**
  * Returns a localized version of the string designated by the specified key and residing in the specified table.
+ *
+ * The language is the one of `Locale::getDefault()`: with `es_MX`, a string is looked for in `Resources/es_MX` and then in `Resources/es`.
  * @param string $string The key for a string in the specified table.
  * @param string $domain The name of the table containing the key-value pairs.
- * @param string $directory The directory containing the .strings file.
+ * @param string $directory A directory beside the `Resources` that hold the table, or those `Resources`. Without it, the table is the one of the project whose `src` holds the calling file, and the one of the main bundle when it has none.
  * @param string $comment The comment to place above the key-value pair in the .strings file.
- * @return string The localized string.
+ * @return string The localized string, or `$string` when the table has no translation for it.
  * @noinspection PhpUnusedParameterInspection
  */
 function localized_string(string $string, string $domain = "Localizable", string $directory = "", string $comment = ""): string
 {
-    static $bindings = [];
-    $fileManager = FileManager::default();
-    if (!empty($directory) && $fileManager->fileExists($directory, $isDirectory) && $isDirectory) {
-        $directoryURL = URL::fileURL($directory);
-        $bundleURL = $directoryURL->deletingLastPathComponent();
-        $resourcesURL = $bundleURL->appendingPathComponent("Resources");
-    } else {
-        $resourcesURL = null;
-        $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2);
-        if (isset($trace[1]["file"])) {
-            $fileURL = URL::fileURL($trace[1]["file"]);
-            $dirURL = $fileURL->deletingLastPathComponent();
-            if ($dirURL->lastPathComponent === "src") {
-                $bundleURL = $dirURL->deletingLastPathComponent();
-                $resourcesURL = $bundleURL->appendingPathComponent("Resources");
-            }
-        }
-        if ($resourcesURL === null) {
-            $frameworks = new Set(Bundle::allFrameworks());
-            $frameworks->insert(Bundle::bundleForClass(FileManager::class));
-            foreach ($frameworks as $bundle) {
-                $potentialURL = $bundle->bundleURL->appendingPathComponent("Resources");
-                if ($fileManager->fileExists($potentialURL->path, $isDirectory) && $isDirectory) {
-                    $resourcesURL = $potentialURL;
-                    break;
-                }
-            }
-        }
-        $resourcesURL ??= Bundle::main()->bundleURL->appendingPathComponent("Resources");
+    $isDirectory = false;
+    if ($directory !== "" && FileManager::default()->fileExists($directory, $isDirectory) && $isDirectory) {
+        return Bundle::bundleWithURL(URL::fileURL($directory)->deletingLastPathComponent())->localizedString($string, null, $domain);
     }
-    if (($bindings[$domain] ?? null) !== $resourcesURL->path) {
-        $bindings[$domain] = $resourcesURL->path;
-        bindtextdomain($domain, $resourcesURL->path);
-        bind_textdomain_codeset($domain, "UTF-8");
-    }
-    textdomain($domain);
-    return gettext($string);
+    return Bundle::bundleForFile(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1)[0]["file"] ?? "")->localizedString($string, null, $domain);
 }
 
 /**

@@ -42,7 +42,7 @@ msgid "The specified URL type isn't supported."
 msgstr "El tipo de URL especificado no es compatible."
 
 msgid "The item is too large."
-msgstr "El artículo es demasiado grande."
+msgstr "El elemento es demasiado grande."
 
 msgid "The text encoding of the contents couldn't be determined."
 msgstr "No se pudo determinar la codificación del texto del contenido."
@@ -126,7 +126,7 @@ msgid "Continue"
 msgstr "Continuar"
 
 msgid "Switching protocols"
-msgstr "Protocolos de conmutación"
+msgstr "Cambio de protocolos"
 
 msgid "OK"
 msgstr "OK"
@@ -138,7 +138,7 @@ msgid "Accepted"
 msgstr "Aceptado"
 
 msgid "Non authoritative information"
-msgstr "Información no autorizada"
+msgstr "Información no autoritativa"
 
 msgid "No content"
 msgstr "Sin contenido"
@@ -153,7 +153,7 @@ msgid "Multiple choices"
 msgstr "Múltiples opciones"
 
 msgid "Moved permanently"
-msgstr "Mudado permanentemente"
+msgstr "Movido permanentemente"
 
 msgid "Found"
 msgstr "Encontrado"
@@ -180,7 +180,7 @@ msgid "Forbidden"
 msgstr "Prohibido"
 
 msgid "Not found"
-msgstr "Extraviado"
+msgstr "No encontrado"
 
 msgid "Method not allowed"
 msgstr "Método no permitido"

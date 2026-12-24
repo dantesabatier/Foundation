@@ -18,4 +18,7 @@
             <directory>src</directory>
         </include>
     </source>
+    <php>
+        <ini name="intl.default_locale" value="en_US"/>
+    </php>
 </phpunit>
