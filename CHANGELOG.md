@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-24
+
 ### Fixed
 
 - `localized_string()` answers in the language of `Locale::getDefault()`. The `gettext` extension took it from the environment of the process, so an application that set its locale still got every message in English unless the server happened to run in its language. A string missing from a regional catalog, such as `es_MX`, is looked for in the one of its language. The messages of the framework itself are now translated too.
