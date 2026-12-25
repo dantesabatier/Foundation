@@ -14,7 +14,7 @@ There is no formatter — match the surrounding code (PSR-12, double-quoted stri
 
 ## PHP Requirements
 
-- **PHP ^8.5** with extensions: mbstring, curl, intl, gettext, dom, ctype
+- **PHP ^8.5** with extensions: mbstring, curl, intl, dom, ctype
 - Suggested, not required: gd (only `Bundle::image()`) and simplexml (only the bundled Psalm plugin). Property lists use ext-dom, not simplexml.
 - Platform config fakes `ext-posix`, which Windows does not have. It is used — user lookups, `posix_strerror()`, TTY detection — but every call sits behind `function_exists()`, so it is optional at runtime and stays out of `require`.
 

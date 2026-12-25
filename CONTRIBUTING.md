@@ -5,7 +5,7 @@ Thanks for your interest in Foundation for PHP. This document covers how to get 
 ## Requirements
 
 - **PHP 8.5 or newer.** The codebase uses property hooks, asymmetric visibility, the pipe operator and `#[Override]`; earlier versions will not parse it.
-- The extensions `composer.json` requires: `mbstring`, `curl`, `intl`, `gettext`, `dom`, `ctype`.
+- The extensions `composer.json` requires: `mbstring`, `curl`, `intl`, `dom`, `ctype`.
 - Two more are suggested rather than required, and you want both to work on the framework: `gd`, which only `Bundle::image()` uses — its test skips itself without it — and `simplexml`, which Psalm hands to the bundled plugin. `posix` is used where it exists, always behind `function_exists()`, so Windows needs nothing for it.
 
 There are no runtime dependencies. `composer install` only generates the autoloader.
