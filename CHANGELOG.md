@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-24
+
 ### Removed
 
 - The requirement of the `gettext` extension. Since 1.4.1 `localized_string()` reads the catalogs itself, so nothing uses it. Extracting them still runs the `xgettext` and `msgfmt` commands.
