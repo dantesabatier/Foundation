@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `LocalizationExtractor` declares UTF-8 in the catalogs it creates. `xgettext` left the placeholder `CHARSET` in them, and the first translation with an accent made the next extraction fail. A catalog that already carries the placeholder is repaired.
+
 ## [1.4.1] - 2026-12-24
 
 ### Fixed

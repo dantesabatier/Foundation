@@ -66,12 +66,14 @@ final readonly class LocalizationExtractor
             if (!$fileManager->fileExists($pot)) {
                 $fileManager->createFile($pot, "");
             }
+            $this->declareEncoding($pot);
             $previous = $this->translations($pot);
             $potOutput = [];
             exec(sprintf("xgettext --keyword=localized_string -d Localizable --from-code=UTF-8 --no-location --no-wrap -j --files-from=%s -o %s 2>&1", escapeshellarg($listFile), escapeshellarg($pot)), $potOutput, $potStatus);
             $warnings = new ArrayClass($potOutput);
             $warnings->forEach(fn(string $warning): bool => error_log($warning));
             $potStatus === 0 ?: fatal_error("xgettext failed with status $potStatus");
+            $this->declareEncoding($pot);
             $mo = $messages->appendingPathExtension("mo")->path;
             exec(sprintf("msgfmt %s -o %s", escapeshellarg($pot), escapeshellarg($mo)), $moOutput, $moStatus);
             $moStatus === 0 ?: fatal_error("msgfmt failed with status $moStatus");
@@ -83,6 +85,15 @@ final readonly class LocalizationExtractor
         // Every language reads the same sources, so the warnings of the last one are those of all. Only the location is matched, because gettext translates the rest of the line.
         $truncated = $filenames->filter(fn(string $filename): bool => $warnings->contains(fn(string $warning): bool => preg_match("/^" . preg_quote($filename, "/") . ":\\d+:/", $warning) === 1) && str_contains((string)$fileManager->contents($filename), "localized_string("));
         return new LocalizationExtraction($catalogs, $truncated->map(fn(string $filename): string => "src" . substr($filename, strlen(rtrim($source->path, "/")))));
+    }
+
+    // xgettext leaves the placeholder CHARSET in the header of a catalog whose strings are all ASCII, and refuses to read that catalog once a translation is not.
+    private function declareEncoding(string $path): void
+    {
+        $contents = (string)FileManager::default()->contents($path);
+        if (str_contains($contents, "; charset=CHARSET\\n")) {
+            FileManager::default()->createFile($path, str_replace("; charset=CHARSET\\n", "; charset=UTF-8\\n", $contents));
+        }
     }
 
     private function isDevelopmentLanguage(string $language): bool

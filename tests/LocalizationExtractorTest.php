@@ -113,6 +113,31 @@ PO);
     }
 
     /** @throws Exception */
+    public function testATranslationWithAccentsSurvivesTheNextExtraction(): void
+    {
+        $this->requireGettext();
+        // xgettext declares UTF-8 by itself when the path of a source has a space, which would hide the placeholder.
+        $root = str_replace(" ", "-", $this->root);
+        rename($this->root, $root);
+        $this->root = $root;
+        $extractor = new LocalizationExtractor(Bundle::bundleWithPath($this->root), new ArrayClass(["es"]));
+        $extractor->extract();
+        $path = $this->root . DIRECTORY_SEPARATOR . "Resources" . DIRECTORY_SEPARATOR . "es" . DIRECTORY_SEPARATOR . "LC_MESSAGES" . DIRECTORY_SEPARATOR . "Localizable.po";
+        $created = (string)file_get_contents($path);
+        $this->assertStringContainsString("charset=UTF-8", $created);
+        $translated = str_replace("msgid \"Included message\"\nmsgstr \"\"", "msgid \"Included message\"\nmsgstr \"Aquí está\"", str_replace("\r\n", "\n", $created));
+        // What earlier versions left behind: a catalog that never declared its encoding.
+        file_put_contents($path, str_replace("charset=UTF-8", "charset=CHARSET", $translated));
+
+        $catalog = $extractor->extract()->catalogs->first;
+
+        $this->assertInstanceOf(LocalizationCatalog::class, $catalog);
+        $this->assertSame(["Excluded message"], $catalog->untranslated->array);
+        $this->assertStringContainsString("Aquí está", (string)file_get_contents($path));
+        $this->assertStringContainsString("Aquí está", (string)file_get_contents(substr($path, 0, -2) . "mo"));
+    }
+
+    /** @throws Exception */
     public function testTheDevelopmentLanguageLacksNoTranslation(): void
     {
         $this->requireGettext();
