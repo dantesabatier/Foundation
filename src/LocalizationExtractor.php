@@ -84,10 +84,15 @@ final readonly class LocalizationExtractor
         }
         // Every language reads the same sources, so the warnings of the last one are those of all. Only the location is matched, because gettext translates the rest of the line.
         $truncated = $filenames->filter(fn(string $filename): bool => $warnings->contains(fn(string $warning): bool => preg_match("/^" . preg_quote($filename, "/") . ":\\d+:/", $warning) === 1) && str_contains((string)$fileManager->contents($filename), "localized_string("));
-        return new LocalizationExtraction($catalogs, $truncated->map(fn(string $filename): string => "src" . substr($filename, strlen(rtrim($source->path, "/")))));
+        return new LocalizationExtraction($catalogs, $truncated->map(fn(string $filename): string => "src" . (rtrim($source->path, "/")
+                |> strlen(...)
+                |> (fn(int $x): string => substr($filename, $x)))));
     }
 
     // xgettext leaves the placeholder CHARSET in the header of a catalog whose strings are all ASCII, and refuses to read that catalog once a translation is not.
+    /**
+     * @throws Exception
+     */
     private function declareEncoding(string $path): void
     {
         $contents = (string)FileManager::default()->contents($path);
@@ -108,7 +113,7 @@ final readonly class LocalizationExtractor
     private function translations(string $path): Dictionary
     {
         $literals = '((?:"(?:[^"\\\\]++|\\\\.)*+"\s*+)+)';
-        preg_match_all("/^msgid $literals(?:^msgid_plural $literals)?^msgstr(?:\\[0\\])? $literals/m", (string)FileManager::default()->contents($path), $matches, PREG_SET_ORDER);
+        preg_match_all("/^msgid $literals(?:^msgid_plural $literals)?^msgstr(?:\[0])? $literals/m", (string)FileManager::default()->contents($path), $matches, PREG_SET_ORDER);
         /** @var Dictionary<string> $translations */
         $translations = new Dictionary();
         foreach ($matches as $match) {

@@ -101,6 +101,31 @@ PO);
     }
 
     /** @throws Exception */
+    public function testExtractRecognizesExistingPluralCatalogEntries(): void
+    {
+        $this->requireGettext();
+        $catalog = $this->root . DIRECTORY_SEPARATOR . "Resources" . DIRECTORY_SEPARATOR . "es" . DIRECTORY_SEPARATOR . "LC_MESSAGES" . DIRECTORY_SEPARATOR . "Localizable.po";
+        mkdir(dirname($catalog), 0777, true);
+        file_put_contents($catalog, <<<'PO'
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Existing item"
+msgid_plural "Existing items"
+msgstr[0] "Artículo existente"
+msgstr[1] "Artículos existentes"
+PO);
+
+        $extraction = new LocalizationExtractor(Bundle::bundleWithPath($this->root), new ArrayClass(["es"]))->extract();
+
+        $catalog = $extraction->catalogs->first;
+        $this->assertInstanceOf(LocalizationCatalog::class, $catalog);
+        $this->assertNotContains("Existing item", $catalog->added->array);
+    }
+
+    /** @throws Exception */
     public function testExtractAddsNothingTheSecondTime(): void
     {
         $this->requireGettext();
