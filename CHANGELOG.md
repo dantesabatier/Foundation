@@ -6,10 +6,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Fixed
-
-- `LocalizationExtractor` recognizes the first translation in plural catalog entries and reports truncated source paths relative to the bundle correctly.
-
 ### Removed
 
 - The requirement of the `gettext` extension. Since 1.4.1 `localized_string()` reads the catalogs itself, so nothing uses it. Extracting them still runs the `xgettext` and `msgfmt` commands.
