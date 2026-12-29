@@ -49,7 +49,7 @@ final class URLComponents extends ObjectClass
             }
             $host = $this->host;
             $port = $this->port;
-            if ($port && $host) {
+            if ($port !== null && $host) {
                 $host .= ":";
             }
             $path = $this->path;
@@ -88,35 +88,16 @@ final class URLComponents extends ObjectClass
     public ?ArrayClass $queryItems {
         get {
             $query = $this->query;
-            if ($query === null || $query === "") {
+            if ($query === null) {
                 return null;
             }
-            $components = explode("&", $query);
-            if ($components === []) {
-                return null;
-            }
-            return new ArrayClass($components)->map(function (string $pair): URLQueryItem {
+            return new ArrayClass($query === "" ? [] : explode("&", $query))->map(function (string $pair): URLQueryItem {
                 [$name, $value] = explode("=", $pair, 2) + [1 => null];
-                if ($value) {
-                    $value = htmlspecialchars(urldecode($value), ENT_QUOTES);
-                }
-                return new URLQueryItem($name, $value);
+                return new URLQueryItem(urldecode($name), $value === null ? null : urldecode($value));
             });
         }
         set {
-            $this->query = null;
-            if ($value instanceof ArrayClass) {
-                $this->query = http_build_query($value->reduce(new Dictionary(),
-                    /**
-                     * @param Dictionary<string> $result
-                     * @param URLQueryItem $queryItem
-                     * @return Dictionary<string>
-                     */
-                    function (Dictionary $result, URLQueryItem $queryItem): Dictionary {
-                        $result[$queryItem->name] = $queryItem->value;
-                        return $result;
-                    })->array);
-            }
+            $this->query = $value?->map(fn(URLQueryItem $item): string => $item->value === null ? urlencode($item->name) : urlencode($item->name) . "=" . urlencode($item->value))->join("&");
         }
     }
 
@@ -131,7 +112,7 @@ final class URLComponents extends ObjectClass
                     // The scheme is case-insensitive per RFC 3986 section 6.2.2.1; canonicalize it so downstream comparisons ("file", "https", ...) hold.
                     $value = strtolower((string)$value);
                 }
-                if ($value !== "") {
+                if ($value !== "" || $key === "query") {
                     $this->$key = $value;
                 }
             }

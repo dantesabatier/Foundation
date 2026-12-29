@@ -16,8 +16,10 @@ use Sabatier\Foundation\URLQueryItem;
  * The query-item parsing section is a regression guard: a query pair must split
  * on the first "=" only, a valueless parameter must not raise a warning, an empty
  * value must be preserved as distinct from an absent one, and a duplicated name
- * must yield one item per occurrence. Data URLs guard the opaque scheme form, whose
- * path must not acquire an authority separator or path normalization.
+ * must yield one item per occurrence. Names and values must be decoded and nothing
+ * else, and writing the items back must not lose or alter any. Data URLs guard the opaque scheme form, whose
+ * path must not acquire an authority separator or path normalization. Port 0 guards
+ * the separator between host and port, without which the URL names another host.
  */
 final class URLComponentsTest extends TestCase
 {
@@ -70,6 +72,9 @@ final class URLComponentsTest extends TestCase
             "mixed" => ["https://x.test/p?token=abc&admin", [["token", "abc"], ["admin", null]], "mixed valued and valueless params"],
             "value with equals" => ["https://x.test/p?sig=a=b=c", [["sig", "a=b=c"]], "split on first equals only; value may contain equals"],
             "encoded space" => ["https://x.test/p?n=a%20b", [["n", "a b"]], "percent-encoded space decoded in value"],
+            "encoded name" => ["https://x.test/p?filter%5Bname%5D=1", [["filter[name]", "1"]], "percent-encoding decoded in name"],
+            "quote and ampersand" => ["https://x.test/p?n=O%27Brien%20%26%20Co", [["n", "O'Brien & Co"]], "value is not altered beyond decoding"],
+            "markup" => ["https://x.test/p?q=%3Cscript%3E", [["q", "<script>"]], "escaping for HTML is left to whoever prints the value"],
         ];
     }
 
@@ -82,10 +87,15 @@ final class URLComponentsTest extends TestCase
         $this->assertSame($expected, self::queryPairs($url), $message);
     }
 
-    public function testQueryItemValueIsHTMLEscapedAfterDecoding(): void
+    public function testAnEmptyQueryIsNotAnAbsentOne(): void
     {
-        $decoded = self::queryPairs("https://x.test/p?q=%3Cscript%3E");
-        $this->assertSame("&lt;script&gt;", $decoded[0][1], "value is HTML-escaped after decoding");
+        $this->assertSame([], new URLComponents("https://x.test/p?")->queryItems?->array, "an empty query has no items");
+        $this->assertNull(new URLComponents("https://x.test/p")->queryItems, "an absent query has null items");
+        $components = new URLComponents("https://x.test/p?a=1");
+        $components->queryItems = new ArrayClass();
+        $this->assertSame("", $components->query, "setting no items empties the query");
+        $components->queryItems = null;
+        $this->assertNull($components->query, "setting null removes the query");
     }
 
     public function testSettingQueryItemsBuildsTheQueryString(): void
@@ -99,13 +109,26 @@ final class URLComponentsTest extends TestCase
         $this->assertStringNotContainsString("0=", $roundTrip->query, "set queryItems does not emit numeric index keys");
     }
 
-    public function testGetThenSetRoundTripsTheQueryString(): void
+    /** @return array<string, array{string}> */
+    public static function roundTripQueries(): array
     {
-        // Full round-trip: parsing a query and re-emitting it keeps names and values.
-        $source = new URLComponents("https://x.test/p?a=1&b=2");
+        return [
+            "two pairs" => ["a=1&b=2"],
+            "duplicate name" => ["a=1&a=2"],
+            "valueless" => ["flag&a=1"],
+            "empty value" => ["a=&b=2"],
+            "encoded name" => ["filter%5Bname%5D=1"],
+            "quote and ampersand" => ["n=O%27Brien+%26+Co"],
+            "empty" => [""],
+        ];
+    }
+
+    #[DataProvider("roundTripQueries")]
+    public function testGetThenSetRoundTripsTheQueryString(string $query): void
+    {
         $rebuilt = new URLComponents();
-        $rebuilt->queryItems = $source->queryItems;
-        $this->assertSame("a=1&b=2", $rebuilt->query, "get then set round-trips the query string");
+        $rebuilt->queryItems = new URLComponents("https://x.test/p?$query")->queryItems;
+        $this->assertSame($query, $rebuilt->query, "get then set round-trips the query string");
     }
 
     public function testStringReassembly(): void
@@ -142,6 +165,14 @@ final class URLComponentsTest extends TestCase
         $this->assertSame("data", $components->scheme);
         $this->assertSame("text/plain,one//two/", $components->path);
         $this->assertSame("data:text/plain,one//two/", $components->string);
+    }
+
+    public function testPortZeroStaysApartFromTheHost(): void
+    {
+        $components = new URLComponents("http://localhost:0/a");
+        $this->assertSame(0, $components->port, "port 0 survives parsing");
+        $this->assertSame("http://localhost:0/a", $components->string, "port 0 survives reassembly");
+        $this->assertSame("localhost", $components->url?->host, "the host is not altered by the port");
     }
 
     public function testQueryOfZeroSurvives(): void

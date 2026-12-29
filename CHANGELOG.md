@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `URLComponents` keeps port 0 apart from the host. `http://localhost:0/a` came back as `http://localhost0/a`, which is another host, and so did a `URL` created from it.
+- `URLComponents::$queryItems` can be read and written back without changing the query. Writing it lost every repeated name but the last and every item without a value, and reading it left the names encoded, so they were encoded twice. An empty query now gives an empty list, as documented, instead of `null`.
+
+### Changed
+
+- **Breaking.** `URLComponents::$queryItems` no longer escapes the values for HTML: `O'Brien` was read as `O&#039;Brien`, and a search for it found nothing. Code that prints a value in a page has to escape it, as with any other.
+
 ### Removed
 
 - The requirement of the `gettext` extension. Since 1.4.1 `localized_string()` reads the catalogs itself, so nothing uses it. Extracting them still runs the `xgettext` and `msgfmt` commands.
