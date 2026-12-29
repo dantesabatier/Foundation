@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-29
+
 ### Fixed
 
 - `URLComponents` keeps port 0 apart from the host. `http://localhost:0/a` came back as `http://localhost0/a`, which is another host, and so did a `URL` created from it.
